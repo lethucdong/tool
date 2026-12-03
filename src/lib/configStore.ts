@@ -9,6 +9,7 @@ export interface BotConfig {
     autoWater: boolean;
     autoFeed: boolean;
     autoMoisturize: boolean;
+	autoXian: boolean;
   };
   myFarm: {
     autoAnimal: boolean;
@@ -31,6 +32,7 @@ export const DEFAULT_CONFIG: BotConfig = {
     autoWater: true,
     autoFeed: true,
     autoMoisturize: true,
+	autoXian: true,
   },
   myFarm: {
     autoAnimal: true,

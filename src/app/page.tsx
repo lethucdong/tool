@@ -30,6 +30,7 @@ export default function NextJsFarmDashboard() {
       autoWater: false,
       autoFeed: false,
       autoMoisturize: false,
+      autoXian:false
     },
     myFarm: {
       autoAnimal: false,
@@ -228,6 +229,12 @@ export default function NextJsFarmDashboard() {
       key: 'autoMoisturize',
       label: 'Auto Khay (Silk/Shroom/Herb/Compost)',
       desc: 'Hỗ trợ khay sản xuất bị chặn cho hàng xóm (helpTray)',
+      icon: '🌫️',
+    },
+    {
+      key: 'autoXian',
+      label: 'Auto Xian',
+      desc: 'Hỗ trợ động phủ cho hàng xóm (helpXian)',
       icon: '🌫️',
     },
   ];

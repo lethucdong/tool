@@ -21,28 +21,6 @@ if (globalForBot.isExecuting === undefined) globalForBot.isExecuting = false;
 
 const SUCCESS_LOG_PATH = path.join(process.cwd(), 'action_success.log');
 const TRAY_ZONES = ['silk', 'herb', 'compost', 'forest'] as const;
-const NOTE_HELP = [
-    "Lêu lêu, nợ tui một lời khen nha!",
-    "Khỏi cảm ơn, nhớ tui tốt bụng là được!",
-    "Không cần cảm ơn, ghi nhớ công đức của tui nha!",
-    "Lêu lêu, lần sau nhớ khen tui đẹp trai!",
-    "Giúp rồi đó, nhớ cho tui một slot trong lòng nha!",
-    "Khỏi khách sáo, tui nhận lời khen là đủ!",
-    "Không cần cảm ơn, chỉ cần nhớ ai đã cứu bạn!",
-    "Lêu lêu, ân tình này đổi bằng một lời khen nha!",
-    "Thấy tui tốt bụng chưa, nhớ đánh giá 5 sao nha!",
-    "Không cần cảm ơn, cứ ngưỡng mộ tui là được!",
-    "Giúp đỡ tận tình, mong bạn lưu danh tui vào sử sách!",
-    "Lêu lêu, nhớ trả công bằng một nụ cười nha!",
-    "Khỏi cảm ơn, tui thích làm người hùng thầm lặng!",
-    "Không cần khách sáo, lần sau nhớ réo tui tiếp!",
-    "Giúp bạn là niềm vui, được bạn khen là hạnh phúc!",
-    "Xong nhiệm vụ, xin nhận một tràng pháo tay!",
-    "Lêu lêu, nhớ mang ơn vừa đủ thôi nha!",
-    "Không cần cảm ơn, cứ kể tốt về tui là được!",
-    "Tui giúp bằng cả tấm lòng, nhớ khen bằng cả trái tim nha!",
-    "Khỏi cảm ơn, tui cho phép bạn ngưỡng mộ tui!"
-];
 
 export function addLog(message: string, type: BotLog['type'] = 'info') {
   const time = new Date().toLocaleTimeString('vi-VN');
@@ -146,6 +124,14 @@ async function processMyFarm(myFarmConfig: BotConfig['myFarm']) {
 
     const currentNow: number = typeof data.now === 'number' ? data.now : Date.now();
 
+
+    //  await sendMyFarmAction({
+    //       "type": "spinWheel",
+    //       "times": 10
+    //   }, `Quay spin`);
+
+
+
     // 1. Xử lý Animal (data.me.animals)
     if (myFarmConfig.autoAnimal && Array.isArray(me.animals)) {
       for (let idx = 0; idx < me.animals.length; idx++) {
@@ -213,7 +199,10 @@ async function processMyFarm(myFarmConfig: BotConfig['myFarm']) {
           machine.at === null &&
           machine.recipe === null &&
           machine.readyAt === null &&
-          machine.kind !== 'forge'
+          machine.kind !== 'forge' &&
+          machine.kind !== 'jeweler' &&
+          machine.kind !== 'alchemy' 
+
         ) {
           const machineDef = catalogMachines[machine.kind];
           const availableRecipes: string[] = Array.isArray(machineDef?.recipes)
@@ -256,6 +245,75 @@ async function processMyFarm(myFarmConfig: BotConfig['myFarm']) {
           }
         }
       }
+
+      const xian = me.xian;
+      if(!xian.furnace ||  xian.furnace === null)
+      {
+        await sendMyFarmAction(
+          {
+              "type": "xianBrew",
+              "pill": "tu_khi"
+          },
+          `Luyện tụ khí đan`
+        );
+      }
+      else if(typeof xian.furnace.readyAt === 'number' && xian.furnace.readyAt <= currentNow)
+      {
+        await sendMyFarmAction(
+        {
+            "type": "xianTake"
+        },
+        `Thu đan`
+      );
+      }
+
+      if(!xian.trek ||  xian.trek === null)
+      {
+        await sendMyFarmAction(
+          {
+            "type": "xianTrek",
+            "place": "linh_son"
+        },
+          `Đi Trek Linh Sơn`
+        );
+      }
+      else if (typeof xian.trek.readyAt === 'number' && xian.trek.readyAt <= currentNow)
+      {
+        await sendMyFarmAction(
+          {
+              "type": "xianTrekTake"
+          },
+          `Thu Linh Sơn Trek`
+        );
+      }
+
+      for (let idx = 0; idx < xian.field.length; idx++)
+        {
+          const field = xian.field[idx];
+          if(!field || field === null)
+          {
+            await sendMyFarmAction(
+              {
+                  "type": "xianPlant",
+                  "plot": idx,
+                  "herb": "linh_thao"
+              },
+              `Trồng linh thảo #${idx}`
+            );
+          }
+          else if (typeof field.readyAt === 'number' && field.readyAt <= currentNow) {
+            await sendMyFarmAction(
+              {
+                  "type": "xianHarvest",
+                  "plot": idx
+              },
+              `Thu hoạch cây ${field.herb} #${idx}`
+            );
+          }
+
+        }
+      
+
     }
 
     // 3. Xử lý Orchard (data.me.orchard)
@@ -303,6 +361,53 @@ async function processMyFarm(myFarmConfig: BotConfig['myFarm']) {
           await sendMyFarmAction(
             { type: 'cure', plot: idx },
             `Trị sâu/bệnh ${plot.crop} tại ô #${idx}`
+          );
+        }
+      }
+      for (let idx = 0; idx < me.flowerbed.length; idx++) {
+        const flowerbed = me.flowerbed[idx];
+        if (!flowerbed || flowerbed == null)
+          {
+            await sendMyFarmAction(
+            {
+              "type": "plantFlower",
+              "slot": idx,
+              "kind": "orchid"
+          },
+            `Gieo orchid tại ô #${idx}`
+          );
+          continue;
+
+          }
+
+        const stateKind = flowerbed.st?.kind;
+
+        if (
+          (typeof flowerbed.readyAt === 'number' && flowerbed.readyAt <= currentNow) ||
+          stateKind === 'ripe'
+        ) {
+          await sendMyFarmAction(
+            { type: 'pickFlower', slot: idx },
+            `Thu hoạch ${flowerbed.crop} tại ô #${idx}`
+          );
+          continue;
+        }
+
+        if (stateKind === 'thirsty' || stateKind === 'wilted') {
+          await sendMyFarmAction(
+            {
+                "type": "water",
+                "plot": idx,
+                "bed": "flower"
+            },
+            `Tưới nước ${flowerbed.crop} tại ô #${idx}`
+          );
+        }
+
+        if (stateKind === 'pest' || stateKind === 'sick') {
+          await sendMyFarmAction(
+            { type: 'cure', slot: idx },
+            `Trị sâu/bệnh ${flowerbed.crop} tại ô #${idx}`
           );
         }
       }
@@ -375,9 +480,7 @@ async function sendNeighborAction(farmId: number, payload: Record<string, unknow
 
     if (res.status === 200) {
       addLog(`[Farm #${farmId}] ✅ Thành công: ${JSON.stringify(payload)}`, 'success');
-      if (payload.type === 'note') {
-        await fs.appendFile(SUCCESS_LOG_PATH, logLine + '\n', 'utf-8').catch(() => {});
-      }
+      await fs.appendFile(SUCCESS_LOG_PATH, logLine + '\n', 'utf-8').catch(() => {});
     } else {
       const errText = await res.text().catch(() => '');
       addLog(`[Farm #${farmId}] ❌ Thất bại ${res.status}: ${errText}`, 'error');
@@ -388,10 +491,44 @@ async function sendNeighborAction(farmId: number, payload: Record<string, unknow
   }
 }
 
+
+async function sendNeighborXianAction(farmId: number, payload: Record<string, unknown>, label: string) {
+    const baseUrl = process.env.GAME_API_BASE || 'https://at-sp.ssvhue.work/api';
+  const actUrl = `${baseUrl}/farm/xian/cave/${farmId}`;
+
+  const nowStr = new Date().toLocaleString('vi-VN', { hour12: false });
+  const logLine = `[${nowStr}] [XIAN] ${label} -> Payload: ${JSON.stringify(payload)}`;
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    const res = await fetch(actUrl, {
+      method: 'POST',
+      headers: await getGameHeaders(),
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+
+    clearTimeout(timeoutId);
+
+    if (res.status === 200) {
+      addLog(`[Nhà mình] ✅ ${label} (${JSON.stringify(payload)})`, 'success');
+      await fs.appendFile(SUCCESS_LOG_PATH, logLine + '\n', 'utf-8').catch(() => {});
+    } else {
+      const errText = await res.text().catch(() => '');
+      addLog(`[Nhà mình] ❌ Thất bại ${res.status} (${label}): ${errText}`, 'error');
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Lỗi kết nối';
+    addLog(`[Nhà mình] ❌ Lỗi (${label}): ${msg}`, 'error');
+  }
+}
+
 async function processNeighborFarm(farmId: number, features: BotConfig['features']) {
   const baseUrl = process.env.GAME_API_BASE || 'https://at-sp.ssvhue.work/api';
   const getUrl = `${baseUrl}/farm/visit/${farmId}`;
-  let helpSuccess = false;
 
   try {
     const controller = new AbortController();
@@ -421,7 +558,6 @@ async function processNeighborFarm(farmId: number, features: BotConfig['features
         if (plots[idx]?.canWater === true) {
           await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));
           await sendNeighborAction(farmId, { type: 'water', plot: idx });
-          helpSuccess = true;
         }
       }
 
@@ -430,7 +566,6 @@ async function processNeighborFarm(farmId: number, features: BotConfig['features
         if (flowerbed[idx]?.canWater === true) {
           await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));
           await sendNeighborAction(farmId, { bed: 'flower', plot: idx, type: 'water' });
-          helpSuccess = true;
         }
       }
     }
@@ -453,7 +588,6 @@ async function processNeighborFarm(farmId: number, features: BotConfig['features
           if (item.canHelp === true || isBlockedReady) {
             await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));
             await sendNeighborAction(farmId, { type: 'helpTray', zone, slot: idx });
-            helpSuccess = true;
           }
         }
       }
@@ -465,26 +599,69 @@ async function processNeighborFarm(farmId: number, features: BotConfig['features
         if (animals[idx]?.canFeed === true) {
           await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));
           await sendNeighborAction(farmId, { type: 'feed', slot: idx });
-          helpSuccess = true;
         }
       }
 
-    //   if(farm.guard == "scarecrow" || farm.guard == null || farm.guard=="")
-    //   {
-    //     const plots = Array.isArray(farm.plots) ? farm.plots : [];
-    //     for (let idx = 0; idx < plots.length; idx++) {
-    //       if (plots[idx]?.canWater === true) {
-    //         await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));
-    //         await sendNeighborAction(farmId, { type: 'harvest', plot: idx });
-    //       }
-    //     }
-    //   }
+      // if(farm.guard == "scarecrow" || farm.guard == null || farm.guard=="")
+      // {
+      //   const plots = Array.isArray(farm.plots) ? farm.plots : [];
+      //   for (let idx = 0; idx < plots.length; idx++) {
+      //     if (plots[idx]?.canWater === true) {
+      //       await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));
+      //       await sendNeighborAction(farmId, { type: 'harvest', plot: idx });
+      //     }
+      //   }
+      // }
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Lỗi không xác định';
+    addLog(`[EXCEPTION GET] Farm #${farmId}: ${msg}`, 'error');
+  }
+}
+
+async function processNeighborXian(farmId: number, features: BotConfig['features']) {
+  const baseUrl = process.env.GAME_API_BASE || 'https://at-sp.ssvhue.work/api';
+  const getUrl = `${baseUrl}/farm/xian/cave/${farmId}`;
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    const res = await fetch(getUrl, {
+      method: 'GET',
+      headers: await getGameHeaders(),
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+
+    clearTimeout(timeoutId);
+
+    if (res.status !== 200) {
+      addLog(`[GET LỖI ${res.status}] Xian #${farmId} (Kiểm tra lại Cookie)`, 'error');
+      return;
     }
 
-    if (helpSuccess) {
-      await sendNeighborAction(farmId, { "type": "note", "message": NOTE_HELP[Math.floor(Math.random() * NOTE_HELP.length)] });
-    }
+    const data = await res.json();
+    const cave = data?.cave;
 
+    if (!cave) return;
+
+    if (features.autoXian) {
+      const field = Array.isArray(cave.field) ? cave.field : [];
+      for (let idx = 0; idx < field.length; idx++) {
+	    const currentNow: number = typeof data.now === 'number' ? data.now : Date.now();
+		if (typeof field[idx]?.readyAt === 'number' && field[idx]?.readyAt <= currentNow) {
+            await sendNeighborXianAction(
+              farmId,
+              {
+                  "type": "steal",
+                  "plot": idx
+              },
+              `Trộm cây ${field.herb} #${idx} của ${cave.name}`
+            );
+          }
+      }
+    }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Lỗi không xác định';
     addLog(`[EXCEPTION GET] Farm #${farmId}: ${msg}`, 'error');
@@ -512,7 +689,7 @@ export async function runSingleCycle(overrideConfig?: BotConfig) {
 
     const hasNeighborTask =
       selectedFarmIds.length > 0 &&
-      (features.autoWater || features.autoFeed || features.autoMoisturize);
+      (features.autoWater || features.autoFeed || features.autoMoisturize || features.autoXian);
 
     if (!hasMyFarmTask && !hasNeighborTask) {
       addLog('⚠️ Chưa bật chức năng nào hoặc chưa chọn Farm ID.', 'info');
@@ -531,6 +708,14 @@ export async function runSingleCycle(overrideConfig?: BotConfig) {
     if (hasNeighborTask) {
       for (const farmId of selectedFarmIds) {
         await processNeighborFarm(farmId, features);
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    }
+	
+	// 3. Quét danh sách động phủ hàng xóm
+	if (hasNeighborTask) {
+      for (const farmId of selectedFarmIds) {
+        await processNeighborXian(farmId, features);
         await new Promise((r) => setTimeout(r, 100));
       }
     }
