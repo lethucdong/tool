@@ -23,7 +23,13 @@ const SUCCESS_LOG_PATH = path.join(process.cwd(), 'action_success.log');
 const TRAY_ZONES = ['silk', 'herb', 'compost', 'forest'] as const;
 
 export function addLog(message: string, type: BotLog['type'] = 'info') {
-  const time = new Date().toLocaleTimeString('vi-VN');
+  const time = new Date().toLocaleTimeString('vi-VN', {
+	  timeZone: 'Asia/Ho_Chi_Minh',
+	  hour: '2-digit',
+	  minute: '2-digit',
+	  second: '2-digit',
+	  hour12: false,
+	});
   globalForBot.botLogs = [{ time, message, type }, ...globalForBot.botLogs].slice(0, 100);
 }
 
